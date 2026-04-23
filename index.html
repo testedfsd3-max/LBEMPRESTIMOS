@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LB Empréstimos | Digital Bank</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;800&family=JetBrains+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root { --accent: #00f2ff; --bg: #050a18; --card: #0d162d; }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: var(--bg); color: #e2e8f0; overflow-x: hidden; }
+        .glass-card { background: var(--card); border: 1px solid rgba(255,255,255,0.03); box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
+        .input-field { background: #16203a; border: 1px solid rgba(255,255,255,0.05); padding: 0.75rem; border-radius: 0.75rem; width: 100%; outline: none; transition: all 0.2s; font-size: 0.875rem; color: white; }
+        .input-field:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(0, 242, 255, 0.1); }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.3s ease-out; }
+        
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+        
+        /* LOGO CIANO */
+        .lb-logo { 
+            width: 45px; height: 45px; 
+            background: linear-gradient(135deg, #0062ff 0%, #00f2ff 100%); 
+            border-radius: 14px; display: flex; align-items: center; justify-content: center; 
+            font-weight: 800; color: #050a18; font-size: 20px; 
+            box-shadow: 0 0 20px rgba(0, 242, 255, 0.4); 
+        }
+
+        /* LETREIRO PISCANTE LB EMPRÉSTIMOS */
+        .neon-alert {
+            font-weight: 900;
+            font-size: 1.5rem;
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 0.2em;
+            text-shadow: 0 0 10px rgba(0, 242, 255, 0.7), 0 0 20px rgba(0, 242, 255, 0.5);
+            animation: blink-neon 1.5s infinite alternate;
+            white-space: nowrap;
+        }
+
+        @keyframes blink-neon {
+            0% { opacity: 1; filter: brightness(1.2); }
+            50% { opacity: 0.6; filter: brightness(0.8); }
+            100% { opacity: 1; filter: brightness(1.2); }
+        }
+
+        .status-atrasado { background: rgba(255, 59, 48, 0.1); color: #ff3b30; border: 1px solid rgba(255, 59, 48, 0.2); animation: pulse 2s infinite; }
+        .status-vencendo { background: rgba(255, 204, 0, 0.1); color: #ffcc00; border: 1px solid rgba(255, 204, 0, 0.2); }
+        .status-em-dia { background: rgba(52, 199, 89, 0.1); color: #34c759; border: 1px solid rgba(52, 199, 89, 0.2); }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
+        #login-screen { position: fixed; inset: 0; background: #050a18; z-index: 1000; display: flex; align-items: center; justify-content: center; }
+        .photo-preview { width: 45px; height: 45px; border-radius: 12px; object-fit: cover; border: 2px solid rgba(0, 242, 255, 0.2); }
+        .btn-fintech { background: linear-gradient(135deg, #0062ff 0%, #00f2ff 100%); color: #050a18; }
+    </style>
+</head>
+<body>
+
+    <div id="login-screen">
+        <div class="glass-card p-10 rounded-[2.5rem] w-full max-w-sm text-center shadow-2xl">
+            <div class="lb-logo mx-auto mb-4 font-black">LB</div>
+            <h1 class="text-xl font-bold text-white mb-8 uppercase tracking-tighter italic">LB Empréstimos</h1>
+            <div class="space-y-4">
+                <input type="text" id="user-login" placeholder="LBCRED" class="input-field text-center font-bold tracking-widest uppercase">
+                <input type="password" id="pass-login" placeholder="LB123" class="input-field text-center font-bold">
+                <button onclick="handleLogin()" class="w-full btn-fintech font-extrabold py-4 rounded-2xl transition-all text-xs uppercase tracking-widest">Entrar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="main-content" style="display: none;">
+        <aside class="fixed left-0 top-0 h-full w-20 md:w-64 glass-card z-50 flex flex-col p-6 hidden md:flex border-r border-white/5">
+            <div class="mb-10 flex items-center gap-4">
+                <div class="lb-logo font-black">LB</div>
+                <div><span class="font-extrabold text-sm text-white block leading-none uppercase tracking-tighter">LB Empréstimos</span><span class="text-[10px] text-cyan-400 font-bold uppercase tracking-widest">Finance</span></div>
+            </div>
+            <nav class="space-y-2">
+                <button onclick="showTab('dash')" class="w-full text-left p-3 rounded-xl hover:bg-white/5 transition text-sm font-semibold text-white">Início</button>
+                <button onclick="showTab('contracts')" class="w-full text-left p-3 rounded-xl hover:bg-white/5 transition text-sm font-semibold text-slate-400 hover:text-white">Contratos</button>
+                <button onclick="showTab('database')" class="w-full text-left p-3 rounded-xl hover:bg-white/5 transition text-sm font-semibold text-slate-400 hover:text-white">Clientes</button>
+                <button onclick="logout()" class="w-full text-left p-3 rounded-xl hover:bg-rose-500/10 transition text-sm font-semibold text-rose-500 mt-10">Sair</button>
+            </nav>
+        </aside>
+
+        <main class="md:ml-64 p-4 md:p-8">
+            <header class="flex flex-col md:flex-row justify-between items-center mb-12 gap-4">
+                <div class="flex-1">
+                    <h2 class="text-xs font-bold text-slate-500 uppercase tracking-widest">Terminal de Gestão</h2>
+                </div>
+                
+                <div class="flex-1 text-right flex items-center justify-end gap-8">
+                    <div class="neon-alert italic">LB Empréstimos</div>
+                    <div id="clock" class="text-xl font-mono text-white font-bold leading-none bg-white/5 p-3 rounded-xl border border-white/10">00:00:00</div>
+                </div>
+            </header>
+
+            <section id="tab-dash" class="tab-content active space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4 text-center">
+                    <div class="glass-card p-5 rounded-3xl border-t-2 border-blue-600"><p class="text-slate-500 text-[9px] font-bold uppercase">Capital Ativo</p><h3 id="dash-total" class="text-2xl font-bold mt-1 text-white">R$ 0,00</h3></div>
+                    <div class="glass-card p-5 rounded-3xl border-t-2 border-cyan-400"><p class="text-slate-500 text-[9px] font-bold uppercase">Juros à Receber</p><h3 id="dash-yield" class="text-2xl font-bold mt-1 text-cyan-400">R$ 0,00</h3></div>
+                    <div class="glass-card p-5 rounded-3xl border-t-2 border-yellow-500"><p class="text-slate-500 text-[9px] font-bold uppercase">Multas</p><h3 id="dash-multa" class="text-2xl font-bold mt-1 text-yellow-500">R$ 0,00</h3></div>
+                    <div class="glass-card p-5 rounded-3xl border-t-2 border-red-500"><p class="text-slate-500 text-[9px] font-bold uppercase">Atrasados</p><h3 id="dash-atraso" class="text-2xl font-bold mt-1 text-red-500">0</h3></div>
+                </div>
+
+                <div class="glass-card p-8 rounded-[2rem] border border-white/5 shadow-2xl">
+                    <h4 id="form-title" class="text-sm font-bold mb-6 text-cyan-400 uppercase tracking-widest">Nova Operação</h4>
+                    <input type="hidden" id="edit-index" value="-1">
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                        <div class="flex flex-col items-center justify-center border-2 border-dashed border-white/10 rounded-2xl p-2 bg-white/5">
+                            <label class="cursor-pointer"><input type="file" id="f-photo" class="hidden" accept="image/*" onchange="previewImage(this)"><img id="photo-img-preview" src="https://cdn-icons-png.flaticon.com/512/149/149071.png" class="w-12 h-12 rounded-full object-cover"></label>
+                        </div>
+                        <div class="md:col-span-3 grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <input id="f-name" type="text" class="input-field" placeholder="NOME DO CLIENTE">
+                            <input id="f-doc" type="text" class="input-field" placeholder="CPF / CNPJ">
+                            <input id="f-contact" type="text" class="input-field" placeholder="WHATSAPP">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-5 gap-4 mb-6">
+                        <input id="f-val" type="number" class="input-field" placeholder="VALOR R$">
+                        <input id="f-tax" type="number" class="input-field" placeholder="TAXA %">
+                        <input id="f-qty" type="number" class="input-field" placeholder="PRAZO">
+                        <select id="f-unit" class="input-field bg-slate-900"><option value="dias">Dias</option><option value="meses" selected>Meses</option></select>
+                        <input id="f-date" type="date" class="input-field">
+                    </div>
+                    <button onclick="saveData()" class="w-full btn-fintech font-extrabold py-4 rounded-2xl text-xs uppercase tracking-widest shadow-lg transition-all">Registrar Contrato</button>
+                </div>
+            </section>
+
+            <section id="tab-contracts" class="tab-content space-y-4">
+                <div class="glass-card p-4 rounded-2xl"><input type="text" id="search-input" onkeyup="render()" placeholder="BUSCAR..." class="bg-transparent outline-none text-sm w-full text-white placeholder-slate-600 px-2 font-bold uppercase"></div>
+                <div class="glass-card rounded-3xl overflow-hidden shadow-2xl">
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-white/5 text-slate-500 text-[10px] uppercase font-bold tracking-widest">
+                            <tr><th class="p-5">Perfil</th><th class="p-5 text-center">Vencimento</th><th class="p-5 text-center">Dívida Total</th><th class="p-5 text-center">Status</th><th class="p-5 text-right">Gerenciar</th></tr>
+                        </thead>
+                        <tbody id="contract-list" class="divide-y divide-white/5"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="tab-database" class="tab-content space-y-4">
+                <div class="glass-card p-4 rounded-2xl"><input type="text" id="db-search" onkeyup="render()" placeholder="BASE DE CLIENTES..." class="bg-transparent outline-none text-sm w-full text-white placeholder-slate-600 px-2 font-bold uppercase"></div>
+                <div class="glass-card rounded-3xl overflow-hidden shadow-2xl">
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-cyan-500/10 text-cyan-400 text-[10px] uppercase font-bold tracking-widest">
+                            <tr><th class="p-5">Nome</th><th class="p-5">Documento</th><th class="p-5">Contato</th><th class="p-5">Situação</th><th class="p-5 text-right">Ação</th></tr>
+                        </thead>
+                        <tbody id="db-list" class="divide-y divide-white/5"></tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        let contracts = JSON.parse(localStorage.getItem('lb_digital_system_v11')) || [];
+        let customers = JSON.parse(localStorage.getItem('lb_digital_customers_v11')) || [];
+        let currentPhoto = "";
+
+        function handleLogin() {
+            const u = document.getElementById('user-login').value.trim().toUpperCase();
+            const p = document.getElementById('pass-login').value.trim();
+            if(u === 'LBCRED' && p === 'LB123') {
+                document.getElementById('login-screen').style.display = 'none';
+                document.getElementById('main-content').style.display = 'block';
+                render(); startTime();
+            } else { alert("Acesso Negado!"); }
+        }
+
+        function logout() { window.location.reload(); }
+        function showTab(id) { document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active')); document.getElementById('tab-' + id).classList.add('active'); render(); }
+        
+        function previewImage(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = e => { document.getElementById('photo-img-preview').src = e.target.result; currentPhoto = e.target.result; };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function saveData() {
+            const data = {
+                id: Date.now(), photo: currentPhoto || "https://cdn-icons-png.flaticon.com/512/149/149071.png",
+                name: document.getElementById('f-name').value.trim(), doc: document.getElementById('f-doc').value.trim(),
+                contact: document.getElementById('f-contact').value.trim(), val: parseFloat(document.getElementById('f-val').value),
+                tax: parseFloat(document.getElementById('f-tax').value), qty: parseInt(document.getElementById('f-qty').value),
+                unit: document.getElementById('f-unit').value, date: document.getElementById('f-date').value
+            };
+            if(!data.name || isNaN(data.val)) return alert("Preencha Nome e Valor!");
+            if(!customers.some(c => c.doc === data.doc)) customers.push({ name: data.name, doc: data.doc, contact: data.contact, photo: data.photo });
+            contracts.push(data);
+            localStorage.setItem('lb_digital_system_v11', JSON.stringify(contracts));
+            localStorage.setItem('lb_digital_customers_v11', JSON.stringify(customers));
+            clearForm(); render();
+        }
+
+        function settleCycle(id) {
+            const idx = contracts.findIndex(item => item.id === id);
+            const l = contracts[idx];
+            const profit = l.val * (l.tax / 100);
+            let venc = new Date(l.date);
+            if(l.unit === 'dias') venc.setDate(venc.getDate() + l.qty); else venc.setMonth(venc.getMonth() + l.qty);
+            const hoje = new Date(); hoje.setHours(0,0,0,0); venc.setHours(0,0,0,0);
+            let multa = 0;
+            if (venc < hoje) multa = Math.ceil(Math.abs(hoje - venc) / (1000 * 60 * 60 * 24)) * 100;
+
+            if(confirm(`RENOVAÇÃO DE CICLO\nReceber Juros: R$ ${profit.toLocaleString()}\nMulta Atraso: R$ ${multa.toLocaleString()}\nTotal: R$ ${(profit+multa).toLocaleString()}\n\nConfirmar recebimento?`)) {
+                contracts[idx].date = new Date().toISOString().split('T')[0];
+                localStorage.setItem('lb_digital_system_v11', JSON.stringify(contracts));
+                render();
+            }
+        }
+
+        function sendZap(id) {
+            const l = contracts.find(item => item.id === id);
+            const profit = l.val * (l.tax / 100);
+            let v = new Date(l.date); if(l.unit==='dias') v.setDate(v.getDate()+l.qty); else v.setMonth(v.getMonth()+l.qty);
+            const hoje = new Date(); hoje.setHours(0,0,0,0); v.setHours(0,0,0,0);
+            let msg = "";
+            if (v < hoje) {
+                const d = Math.ceil(Math.abs(hoje-v)/(1000*60*60*24));
+                const t = profit + (d*100);
+                msg = `⚠️ *COBRANÇA LB EMPRÉSTIMOS*\n\nOlá *${l.name.toUpperCase()}*, identificamos atraso no seu pagamento.\n\n📌 *Dívida Atual: R$ ${t.toLocaleString('pt-BR')}*\n(Juros: R$ ${profit.toLocaleString()} + Multa: R$ ${(d*100).toLocaleString()})\n\nFavor regularizar hoje.`;
+            } else {
+                msg = `🔔 *LEMBRETE LB*\n\nOlá *${l.name.toUpperCase()}*, seu vencimento é dia ${v.toLocaleDateString('pt-BR')}. Valor ciclo: R$ ${profit.toLocaleString('pt-BR')}.`;
+            }
+            window.open(`https://api.whatsapp.com/send?phone=55${l.contact.replace(/\D/g,'')}&text=${encodeURIComponent(msg)}`);
+        }
+
+        function render() {
+            const cList = document.getElementById('contract-list');
+            const dbList = document.getElementById('db-list');
+            const term = document.getElementById('search-input').value.toLowerCase();
+            const termDb = document.getElementById('db-search').value.toLowerCase();
+            const hoje = new Date(); hoje.setHours(0,0,0,0);
+            cList.innerHTML = ''; dbList.innerHTML = '';
+            let tT = 0, tP = 0, tM = 0, tA = 0;
+
+            contracts.filter(l => l.name.toLowerCase().includes(term) || l.doc.includes(term)).sort((a,b)=>a.name.localeCompare(b.name)).forEach(l => {
+                const profit = l.val * (l.tax/100);
+                let v = new Date(l.date); if(l.unit==='dias') v.setDate(v.getDate()+l.qty); else v.setMonth(v.getMonth()+l.qty);
+                v.setHours(0,0,0,0);
+                let m = 0, sC = "status-em-dia", sT = "EM DIA";
+                if(v < hoje) { m = Math.ceil(Math.abs(hoje-v)/(1000*60*60*24))*100; sC="status-atrasado"; sT="ATRASO"; tA++; tM+=m; }
+                
+                cList.innerHTML += `<tr class="hover:bg-white/5 transition"><td class="p-4 flex items-center gap-3"><img src="${l.photo}" class="photo-preview"><div><div class="font-bold text-white text-xs uppercase">${l.name}</div><div class="text-[9px] text-slate-500 font-mono">${l.doc}</div></div></td><td class="p-4 text-center font-bold text-white text-xs">${v.toLocaleDateString('pt-BR')}</td><td class="p-4 text-center"><div class="text-white font-bold text-xs">R$ ${(l.val+profit+m).toLocaleString()}</div><div class="text-[8px] text-cyan-400 font-bold">Ciclo: R$ ${(profit+m).toLocaleString()}</div></td><td class="p-4 text-center"><span class="px-2 py-0.5 rounded-full text-[8px] font-black uppercase ${sC}">${sT}</span></td><td class="p-4 text-right space-x-1"><button onclick="settleCycle(${l.id})" class="bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 px-2 py-1 rounded text-[8px] font-bold">QUITAR CICLO</button><button onclick="sendZap(${l.id})" class="bg-blue-600/20 text-blue-400 border border-blue-500/30 px-2 py-1 rounded text-[8px] font-bold">ZAP</button><button onclick="delContract(${l.id})" class="text-rose-500 text-[8px] font-bold">X</button></td></tr>`;
+                tT+=l.val; tP+=profit;
+            });
+
+            customers.filter(c => c.name.toLowerCase().includes(termDb) || c.doc.includes(termDb)).forEach(c => {
+                const ativo = contracts.some(con => con.doc === c.doc);
+                dbList.innerHTML += `<tr class="hover:bg-white/5"><td class="p-4 flex items-center gap-3"><img src="${c.photo}" class="photo-preview"><div class="font-bold text-white text-xs uppercase">${c.name}</div></td><td class="p-4 text-slate-400 font-mono text-xs">${c.doc}</td><td class="p-4 text-slate-400 text-xs">${c.contact}</td><td class="p-4"><span class="text-[8px] font-bold ${ativo?'text-emerald-400':'text-slate-600'} uppercase">${ativo?'ATIVO':'ANTIGO'}</span></td><td class="p-4 text-right"><button onclick="delCustomer('${c.doc}')" class="text-rose-500 text-[8px] font-bold">X</button></td></tr>`;
+            });
+            document.getElementById('dash-total').innerText = `R$ ${tT.toLocaleString('pt-BR')}`;
+            document.getElementById('dash-yield').innerText = `R$ ${tP.toLocaleString('pt-BR')}`;
+            document.getElementById('dash-multa').innerText = `R$ ${tM.toLocaleString('pt-BR')}`;
+            document.getElementById('dash-atraso').innerText = tA;
+        }
+
+        function delContract(id) { if(confirm("QUITAR TOTAL?")) { contracts = contracts.filter(c => c.id !== id); localStorage.setItem('lb_digital_system_v11', JSON.stringify(contracts)); render(); } }
+        function delCustomer(doc) { if(confirm("REMOVER?")) { customers = customers.filter(c => c.doc !== doc); localStorage.setItem('lb_digital_customers_v11', JSON.stringify(customers)); render(); } }
+        function clearForm() { ["f-name","f-doc","f-contact","f-val","f-tax","f-qty"].forEach(id => document.getElementById(id).value = ""); document.getElementById('photo-img-preview').src = "https://cdn-icons-png.flaticon.com/512/149/149071.png"; currentPhoto = ""; }
+        function startTime() { setInterval(() => { document.getElementById('clock').innerText = new Date().toLocaleTimeString(); }, 1000); document.getElementById('f-date').valueAsDate = new Date(); }
+    </script>
+</body>
+</html>
